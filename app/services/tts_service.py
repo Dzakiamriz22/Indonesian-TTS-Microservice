@@ -40,8 +40,30 @@ class TTSService:
     def split_sentences(self, text: str):
         import re
         # Memecah teks berdasarkan titik, tanda tanya, atau seru.
-        sentences = re.split(r'(?<=[.!?])\s+', text.strip())
-        return [s.strip() for s in sentences if s.strip()]
+        raw_sentences = re.split(r'(?<=[.!?])\s+', text.strip())
+        sentences = [s.strip() for s in raw_sentences if s.strip()]
+        
+        # Gabungkan kalimat yang terlalu pendek (<= 3 kata) ke kalimat berikutnya
+        # Hal ini mencegah error AI (index out of range) jika input kata terlalu pendek seperti "Halo!"
+        merged = []
+        buffer = ""
+        for s in sentences:
+            if buffer:
+                buffer += " " + s
+            else:
+                buffer = s
+                
+            if len(buffer.split()) >= 3:
+                merged.append(buffer)
+                buffer = ""
+                
+        if buffer:
+            if merged:
+                merged[-1] += " " + buffer
+            else:
+                merged.append(buffer)
+                
+        return merged
 
     def generate_clone(self, text: str, prompt_path: str) -> str:
         if self.model is None:

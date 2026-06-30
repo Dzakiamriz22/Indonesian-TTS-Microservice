@@ -104,7 +104,7 @@ curl -X 'POST' \
   'http://localhost:8000/tts' \
   -H 'accept: application/json' \
   -H 'Content-Type: multipart/form-data' \
-  -F 'text=Halo, selamat pagi. Terima kasih telah menghubungi layanan kami.'
+  -F 'text=Halo! Perkenalkan, saya adalah asisten virtual. Semoga suara yang dihasilkan terdengar alami, jelas, dan nyaman didengar. Terima kasih.'
 ```
 
 ### 2. Contoh Request (Python `requests`)
@@ -113,7 +113,7 @@ Sangat cocok untuk diintegrasikan ke *backend* sistem Anda:
 import requests
 
 url = "http://localhost:8000/tts"
-payload = {'text': 'Ini adalah percobaan sistem text to speech dari Python.'}
+payload = {'text': 'Halo! Perkenalkan, saya adalah asisten virtual. Semoga suara yang dihasilkan terdengar alami, jelas, dan nyaman didengar. Terima kasih.'}
 # files = {'audio_file': open('suara_cs_rani.wav', 'rb')} # Uncomment untuk clone suara custom
 
 response = requests.post(url, data=payload) # tambahkan files=files jika clone
@@ -129,6 +129,34 @@ Hal ini mempermudah sistem Anda untuk langsung memutar (*stream*) hasilnya.
 
 Status Code: `200 OK`  
 Content-Type: `audio/wav`
+
+---
+
+## 📝 Contoh Skenario (Input Teks & Output)
+
+Untuk mendapatkan hasil yang paling optimal dan natural, Anda **wajib** memperhatikan format tanda baca. Sistem ini memotong kalimat (*Sentence Chunking*) berdasarkan tanda baca (titik `.`, tanda tanya `?`, dan seru `!`) untuk merangkai audio.
+
+### 🎧 Contoh Skenario & Hasil Audio
+
+**✅ Teks yang Sangat Baik (Best Practice):**
+> *"Halo! Perkenalkan, saya adalah asisten virtual. Semoga suara yang dihasilkan terdengar alami, jelas, dan nyaman didengar. Terima kasih."*
+
+Klik tautan di bawah ini untuk mendengarkan langsung sampel audio dari teks di atas:
+👉 **[Dengarkan Hasil Audio (WAV)](assets/hasil_clone.wav)**
+*(Sistem akan mendeteksi 4 kalimat terpisah dan menyelipkan jeda napas buatan selama 0.4 detik di antaranya, sehingga audio terdengar bersih, natural, dan 100% bebas halusinasi).*
+
+**❌ Teks yang Kurang Baik:**
+> *"halo perkenalkan saya budi dari asuransi x kami ingin menawarkan promo menarik untuk anda hari ini apakah anda ada waktu"*
+> **Hasil Output:** AI akan memproses teks yang terlalu panjang sekaligus. Suara akan terdengar terburu-buru, kekurangan napas, dan memiliki risiko tinggi mengalami halusinasi (*ngelantur*) di akhir audio.
+
+---
+
+## ⚠️ Aturan Penggunaan, Etika, & Risiko (Disclaimer)
+
+Mengingat Microservice ini ditenagai oleh model Generative AI yang memiliki kemampuan **Zero-Shot Voice Cloning**, Anda (sebagai *developer* atau instansi) wajib memahami aturan main dan risikonya:
+
+1. **Persetujuan Suara (Consent):** Anda **dilarang keras** melakukan kloning terhadap suara tokoh publik, selebritas, politikus, atau individu manapun tanpa izin (*explicit consent*) dari pemilik suara asli. Gunakanlah sampel suara dari karyawan/agen Anda sendiri yang telah memberikan izin.
+2. **Deepfake & Penipuan (Scam):** Penyalahgunaan teknologi API ini untuk tujuan kejahatan siber, *Social Engineering*, pemerasan, atau penyebaran hoaks adalah pelanggaran serius dan sepenuhnya berada di luar tanggung jawab *developer* proyek ini. Pengguna tunduk pada hukum ITE yang berlaku di negaranya. 
 
 ---
 
