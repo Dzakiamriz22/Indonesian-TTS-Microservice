@@ -1,0 +1,13 @@
+chatterbox-tts==0.1.1
+ml_dtypes
+transformers>=4.44.2
+peft==0.11.1
+safetensors
+torchaudio
+torch
+huggingface-hub
+pandas
+psutil
+fastapi
+uvicorn
+python-multipart

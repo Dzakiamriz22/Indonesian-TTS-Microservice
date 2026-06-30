@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>TTS Microservice Tester</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 40px auto; padding: 20px; background-color: #f8f9fa; }
+        h2 { color: #212529; }
+        form { background: #fff; padding: 25px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        textarea { width: 100%; height: 120px; padding: 12px; margin-bottom: 15px; border: 1px solid #ced4da; border-radius: 6px; box-sizing: border-box; font-family: inherit;}
+        input[type=file] { margin-bottom: 25px; }
+        button { background-color: #0d6efd; color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 16px; transition: background-color 0.2s;}
+        button:hover { background-color: #0b5ed7; }
+        button:disabled { background-color: #6c757d; cursor: not-allowed; }
+        #result { margin-top: 25px; background: #fff; padding: 20px; border-radius: 10px; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.05);}
+        .help-text { color: #6c757d; font-size: 13px; margin-top: -5px; margin-bottom: 15px; display: block;}
+    </style>
+</head>
+<body>
+    <h2>TTS Clone Tester (Modular)</h2>
+    <form id="ttsForm" onsubmit="generateAudio(event)">
+        <label><b>Teks yang akan diucapkan:</b></label><br>
+        <textarea id="text" required>Halo, ini adalah sistem TTS modular yang baru saja dibuat!</textarea><br>
+        
+        <label><b>File Suara Referensi (Opsional):</b></label><br>
+        <span class="help-text">Biarkan kosong untuk menggunakan suara default di folder prompts/</span>
+        <input type="file" id="audio_file" accept=".wav,.mp3,.m4a"><br>
+        
+        <button type="submit" id="btn">Generate Suara</button>
+    </form>
+    <div id="result"></div>
+
+    <script>
+        async function generateAudio(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btn');
+            const resultDiv = document.getElementById('result');
+            const text = document.getElementById('text').value;
+            const fileInput = document.getElementById('audio_file');
+            
+            btn.innerText = "Memproses (Mohon Tunggu Sekitar 45 Detik)...";
+            btn.disabled = true;
+            resultDiv.style.display = "block";
+            resultDiv.innerHTML = "Sedang memproses suara Anda...";
+
+            const formData = new FormData();
+            formData.append("text", text);
+            if (fileInput.files.length > 0) {
+                formData.append("audio_file", fileInput.files[0]);
+            }
+
+            try {
+                const response = await fetch('/tts', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    resultDiv.innerHTML = `<p style="color:red">Error: ${error.detail}</p>`;
+                } else {
+                    const blob = await response.blob();
+                    const url = URL.createObjectURL(blob);
+                    resultDiv.innerHTML = `
+                        <h4 style="margin-top:0;">Hasil Generasi:</h4>
+                        <audio controls autoplay src="${url}" style="width: 100%;"></audio>
+                        <br><br>
+                        <a href="${url}" download="hasil_clone.wav" style="color: #0d6efd; text-decoration: none; font-weight: bold;">&#11015; Download Audio</a>
+                    `;
+                }
+            } catch (err) {
+                resultDiv.innerHTML = `<p style="color:red">Gagal menghubungi server. Pastikan API berjalan.</p>`;
+            } finally {
+                btn.innerText = "Generate Suara";
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
