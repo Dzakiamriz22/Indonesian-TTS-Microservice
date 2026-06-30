@@ -13,9 +13,14 @@ WORKDIR /code
 # Copy requirements terlebih dahulu untuk cache layer Docker
 COPY requirements.txt .
 
-# Install pustaka Python
+# Install pustaka Python (Mendukung opsi CPU-only untuk local dev)
+ARG USE_CPU=0
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
+    if [ "$USE_CPU" = "1" ] ; then \
+        pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt ; \
+    else \
+        pip install --no-cache-dir -r requirements.txt ; \
+    fi
 
 # Copy seluruh kode aplikasi
 COPY . .
