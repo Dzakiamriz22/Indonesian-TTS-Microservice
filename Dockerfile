@@ -1,10 +1,12 @@
-# Gunakan image Python ringan
-FROM python:3.10-slim
+# Gunakan image Python ringan berbasis Debian (stabil untuk ML/PyTorch)
+FROM python:3.11-slim
 
-# Install library OS yang dibutuhkan untuk pemrosesan audio (libsndfile dll)
+# Install library OS yang dibutuhkan untuk pemrosesan audio, git, dan build-essential
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libsndfile1 \
     ffmpeg \
+    git \
+    build-essential \
     && rm -rf /var/lib/apt/lists/*
 
 # Atur working directory di dalam container
@@ -13,20 +15,17 @@ WORKDIR /code
 # Copy requirements terlebih dahulu untuk cache layer Docker
 COPY requirements.txt .
 
-# Install pustaka Python (Mendukung opsi CPU-only untuk local dev)
+# Install pustaka Python dengan dukungan CUDA 12.1 atau CPU-only
 ARG USE_CPU=0
 RUN pip install --no-cache-dir --upgrade pip && \
     if [ "$USE_CPU" = "1" ] ; then \
         pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt ; \
     else \
-        pip install --no-cache-dir -r requirements.txt ; \
+        pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cu121 -r requirements.txt ; \
     fi
 
 # Copy seluruh kode aplikasi
 COPY . .
-
-# Eksekusi script agar model terunduh ke dalam image (opsional, agar saat runtime tidak perlu download)
-# RUN python scripts/download_model.py
 
 # Expose port yang digunakan Uvicorn
 EXPOSE 8000

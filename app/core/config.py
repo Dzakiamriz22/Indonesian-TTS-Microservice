@@ -20,11 +20,22 @@ os.makedirs(MODELS_DIR, exist_ok=True)
 MODEL_REPO = "grandhigh/Chatterbox-TTS-Indonesian"
 CHECKPOINT_FILENAME = "t3_cfg.safetensors"
 
-# Enforcement CPU (Dilarang pakai CUDA sesuai permintaan)
-DEVICE = "cpu"
+# Konfigurasi Device & CUDA Memory Fraction
+import torch
+
+DEVICE = os.getenv("DEVICE", "cuda" if torch.cuda.is_available() else "cpu")
+
+# Limit GPU memory fraction per process if configured
+CUDA_MEMORY_FRACTION = os.getenv("CUDA_MEMORY_FRACTION")
+if CUDA_MEMORY_FRACTION and DEVICE.startswith("cuda"):
+    try:
+        fraction = float(CUDA_MEMORY_FRACTION)
+        torch.cuda.set_per_process_memory_fraction(fraction)
+        print(f"Set CUDA memory fraction limit to {fraction}")
+    except Exception as e:
+        print(f"Failed to set CUDA memory fraction limit: {e}")
 
 # Monkey patch torch.load to force CPU loading if CUDA is not available
-import torch
 if not torch.cuda.is_available():
     original_torch_load = torch.load
     def safe_torch_load(*args, **kwargs):
