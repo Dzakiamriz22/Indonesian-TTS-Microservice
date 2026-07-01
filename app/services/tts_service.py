@@ -21,10 +21,33 @@ class TTSService:
         print(f"Loading model on {config.DEVICE.upper()} (this takes some time)...")
         start_time = time.time()
         
+        # Enable TF32 for Ampere and Ada Lovelace GPUs (RTX 4000) for faster matrix multiplications
+        if torch.cuda.is_available():
+            torch.backends.cuda.matmul.allow_tf32 = True
+            torch.backends.cudnn.allow_tf32 = True
+            
+        # Initialize architecture on target device
         self.model = ChatterboxTTS.from_pretrained(device=config.DEVICE)
         checkpoint_path = hf_hub_download(repo_id=config.MODEL_REPO, filename=config.CHECKPOINT_FILENAME)
-        t3_state = load_file(checkpoint_path, device=config.DEVICE)
+        
+        # Load state dict to CPU first to avoid double VRAM allocation
+        t3_state = load_file(checkpoint_path, device="cpu")
         self.model.t3.load_state_dict(t3_state)
+        
+        # Force disable output_attentions to enable PyTorch SDPA (FlashAttention/Scaled Dot Product Attention)
+        for attr in ["t3", "s3gen", "ve"]:
+            if hasattr(self.model, attr):
+                sub_model = getattr(self.model, attr)
+                if hasattr(sub_model, "config"):
+                    sub_model.config.output_attentions = False
+                    sub_model.config.attn_implementation = "sdpa"
+        
+        # Free CPU memory and clear CUDA cache to minimize VRAM footprint
+        del t3_state
+        import gc
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
         
         print(f"Model successfully loaded in {time.time() - start_time:.2f} seconds!")
 
@@ -91,9 +114,17 @@ class TTSService:
             sr = self.model.sr
             silence = torch.zeros(1, int(sr * 0.4))
             
+            device_type = "cuda" if config.DEVICE.startswith("cuda") else "cpu"
+            dtype = torch.bfloat16 if device_type == "cuda" and torch.cuda.is_bf16_supported() else torch.float16 if device_type == "cuda" else torch.float32
+            
             for i, sentence in enumerate(sentences):
                 print(f"Generating chunk {i+1}/{len(sentences)}: {sentence}")
-                wav = self.model.generate(sentence, audio_prompt_path=mono_prompt)
+                
+                if device_type == "cuda":
+                    with torch.autocast(device_type=device_type, dtype=dtype):
+                        wav = self.model.generate(sentence, audio_prompt_path=mono_prompt)
+                else:
+                    wav = self.model.generate(sentence, audio_prompt_path=mono_prompt)
                 
                 if wav.dim() == 1:
                     wav = wav.unsqueeze(0)

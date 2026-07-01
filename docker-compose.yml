@@ -5,9 +5,10 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    command: python scripts/download_model.py
+    command: python -m scripts.download_model
     environment:
       - DEVICE=cpu
+      - PYTHONPATH=/code
     volumes:
       - hf_models:/code/models
 
@@ -16,8 +17,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4
-    ports:
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2
       - "8000:8000"
     depends_on:
       init-model:
@@ -27,14 +27,15 @@ services:
       - tts_output:/code/output
     environment:
       - DEVICE=cuda
-      - CUDA_MEMORY_FRACTION=0.22 # Limit VRAM per process (22% of 20GB ~ 4.4GB). 4 processes * 4.4GB = 17.6GB (safely fits in 20GB RTX 4000 Ada).
-      - OMP_NUM_THREADS=1       # Limit PyTorch CPU threads per process to prevent CPU thrashing
+      - CUDA_MEMORY_FRACTION=0.4 # Limit VRAM per process (22% of 20GB ~ 4.4GB). 4 processes * 4.4GB = 17.6GB (safely fits in 20GB RTX 4000 Ada).
+      - OMP_NUM_THREADS=1 # Limit PyTorch CPU threads per process to prevent CPU thrashing
       - MKL_NUM_THREADS=1
+      - PYTHONPATH=/code
     deploy:
       resources:
         limits:
-          cpus: '8.0'           # Protect the host system CPU from being fully saturated
-          memory: 16G           # Keep system RAM usage bounded
+          cpus: "8.0" # Protect the host system CPU from being fully saturated
+          memory: 16G # Keep system RAM usage bounded
         reservations:
           devices:
             - driver: nvidia
